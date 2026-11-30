@@ -1,3 +1,4 @@
+
 /**
  * JARVIS 0.1
  * Persistent Conversation Memory
@@ -7,6 +8,7 @@ const chatMessages = document.getElementById("chat-messages");
 const userInput = document.getElementById("user-input");
 const sendButton = document.getElementById("send-button");
 const typingIndicator = document.getElementById("typing-indicator");
+const STORAGE_KEY = "jarvis_memory_v1";
 
 // JARVIS Personal Memory
 const PERSONAL_MEMORY_KEY = "jarvis_personal_memory_v1";

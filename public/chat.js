@@ -292,32 +292,30 @@ async function sendMessage() {
     isProcessing = true;
     userInput.disabled = true;
     sendButton.disabled = true;
-        savePersonalMemories(updatedMemories);
 
-        reply = updatedMemories.length < memories.length
-            ? `I've forgotten that, APEX.`
-            : `I couldn't find that memory, APEX.`;
-    }
-
-    chatHistory.push(
-        { role: "user", content: message },
-        { role: "assistant", content: reply }
-    );
+    chatHistory.push({
+        role: "user",
+        content: message
+    });
 
     addMessageToChat("user", message);
-    addMessageToChat("assistant", reply);
 
     userInput.value = "";
     userInput.style.height = "auto";
+
+    persistConversation();
+
+    typingIndicator.classList.add("visible");
+
+    const assistantMessageEl = document.createElement("div");
+    assistantMessageEl.className = "message assistant-message";
 
     const assistantTextEl = document.createElement("p");
     assistantMessageEl.appendChild(assistantTextEl);
 
     chatMessages.appendChild(assistantMessageEl);
 
-    let responseText = "";
-
-    try {
+    let responseText = ""; {
         const response = await fetch("/api/chat", {
             method: "POST",
             headers: {

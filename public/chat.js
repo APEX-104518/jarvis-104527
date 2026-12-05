@@ -316,6 +316,7 @@ async function sendMessage() {
     chatMessages.appendChild(assistantMessageEl);
 
     let responseText = ""; 
+
     try {
         const response = await fetch("/api/chat", {
             method: "POST",

@@ -240,7 +240,6 @@ userInput.addEventListener("keydown", function (event) {
 sendButton.addEventListener("click", sendMessage);
 
 // Send message
-// Send message
 async function sendMessage() {
     const message = userInput.value.trim();
 

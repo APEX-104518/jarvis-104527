@@ -240,29 +240,59 @@ userInput.addEventListener("keydown", function (event) {
 sendButton.addEventListener("click", sendMessage);
 
 // Send message
+// Send message
 async function sendMessage() {
-   // JARVIS Memory Commands
-const rememberMatch = message.match(/^remember that\s+(.+)$/i);
-const forgetMatch = message.match(/^forget that\s+(.+)$/i);
+    const message = userInput.value.trim();
 
-if (rememberMatch || forgetMatch) {
-    let reply = "";
+    if (!message || isProcessing) return;
 
-    if (rememberMatch) {
-        const fact = rememberMatch[1].trim();
+    // JARVIS Memory Commands
+    const rememberMatch = message.match(/^remember that\s+(.+)$/i);
+    const forgetMatch = message.match(/^forget that\s+(.+)$/i);
 
-        rememberFact(fact);
-        reply = `I'll remember that, APEX: ${fact}`;
-    }
+    if (rememberMatch || forgetMatch) {
+        let reply = "";
 
-    if (forgetMatch) {
-        const fact = forgetMatch[1].trim();
+        if (rememberMatch) {
+            const fact = rememberMatch[1].trim();
 
-        const memories = loadPersonalMemories();
-        const updatedMemories = memories.filter(
-            memory => memory.toLowerCase() !== fact.toLowerCase()
+            rememberFact(fact);
+            reply = `I'll remember that, APEX: ${fact}`;
+        }
+
+        if (forgetMatch) {
+            const fact = forgetMatch[1].trim();
+
+            const memories = loadPersonalMemories();
+            const updatedMemories = memories.filter(
+                memory => memory.toLowerCase() !== fact.toLowerCase()
+            );
+
+            savePersonalMemories(updatedMemories);
+
+            reply = updatedMemories.length < memories.length
+                ? `I've forgotten that, APEX.`
+                : `I couldn't find that memory, APEX.`;
+        }
+
+        chatHistory.push(
+            { role: "user", content: message },
+            { role: "assistant", content: reply }
         );
 
+        addMessageToChat("user", message);
+        addMessageToChat("assistant", reply);
+
+        userInput.value = "";
+        userInput.style.height = "auto";
+
+        persistConversation();
+        return;
+    }
+
+    isProcessing = true;
+    userInput.disabled = true;
+    sendButton.disabled = true;
         savePersonalMemories(updatedMemories);
 
         reply = updatedMemories.length < memories.length
@@ -280,32 +310,6 @@ if (rememberMatch || forgetMatch) {
 
     userInput.value = "";
     userInput.style.height = "auto";
-
-    persistConversation();
-    return;
-} 
-    
-
-    isProcessing = true;
-    userInput.disabled = true;
-    sendButton.disabled = true;
-
-    chatHistory.push({
-        role: "user",
-        content: message
-    });
-
-    addMessageToChat("user", message);
-
-    userInput.value = "";
-    userInput.style.height = "auto";
-
-    persistConversation();
-
-    typingIndicator.classList.add("visible");
-
-    const assistantMessageEl = document.createElement("div");
-    assistantMessageEl.className = "message assistant-message";
 
     const assistantTextEl = document.createElement("p");
     assistantMessageEl.appendChild(assistantTextEl);

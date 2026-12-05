@@ -131,7 +131,7 @@ ${memories.map((memory) => `- ${memory}`).join("\n")}
         ];
 
 		const inputs = {
-			messages: messagesForMode1,
+			messages: messagesForModel,
 			max_tokens: 1024,
 			stream: true,
 		} satisfies AiTextGenerationInput & { stream: true };

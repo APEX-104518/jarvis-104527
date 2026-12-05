@@ -241,9 +241,50 @@ sendButton.addEventListener("click", sendMessage);
 
 // Send message
 async function sendMessage() {
-    const message = userInput.value.trim();
+   // JARVIS Memory Commands
+const rememberMatch = message.match(/^remember that\s+(.+)$/i);
+const forgetMatch = message.match(/^forget that\s+(.+)$/i);
 
-    if (!message || isProcessing) return;
+if (rememberMatch || forgetMatch) {
+    let reply = "";
+
+    if (rememberMatch) {
+        const fact = rememberMatch[1].trim();
+
+        rememberFact(fact);
+        reply = `I'll remember that, APEX: ${fact}`;
+    }
+
+    if (forgetMatch) {
+        const fact = forgetMatch[1].trim();
+
+        const memories = loadPersonalMemories();
+        const updatedMemories = memories.filter(
+            memory => memory.toLowerCase() !== fact.toLowerCase()
+        );
+
+        savePersonalMemories(updatedMemories);
+
+        reply = updatedMemories.length < memories.length
+            ? `I've forgotten that, APEX.`
+            : `I couldn't find that memory, APEX.`;
+    }
+
+    chatHistory.push(
+        { role: "user", content: message },
+        { role: "assistant", content: reply }
+    );
+
+    addMessageToChat("user", message);
+    addMessageToChat("assistant", reply);
+
+    userInput.value = "";
+    userInput.style.height = "auto";
+
+    persistConversation();
+    return;
+} 
+    
 
     isProcessing = true;
     userInput.disabled = true;

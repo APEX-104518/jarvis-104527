@@ -100,7 +100,7 @@ async function handleChatRequest(
         const memories = Array.isArray(body.memories)
             ? body.memories
                 .filter((memory) => typeof memory === "string")
-                .slice(0, 50)
+                .slice(-50)
                 .map((memory) => memory.slice(0, 300))
             : [];
 

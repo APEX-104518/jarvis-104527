@@ -172,6 +172,7 @@ function setupMemoryControls() {
 
     const newButton = document.createElement("button");
     newButton.textContent = "+ New Chat";
+    newButton.id = "new-chat-button";
     newButton.style.cssText =
         "padding:10px;border:0;border-radius:5px;cursor:pointer;";
 
@@ -292,6 +293,8 @@ async function sendMessage() {
     isProcessing = true;
     userInput.disabled = true;
     sendButton.disabled = true;
+    document.getElementById("conversation-selector").disabled = true;
+    document.getElementById("new-chat-button").disabled = true;
 
     chatHistory.push({
         role: "user",
@@ -412,6 +415,8 @@ async function sendMessage() {
         isProcessing = false;
         userInput.disabled = false;
         sendButton.disabled = false;
+        document.getElementById("conversation-selector").disabled = false;
+        document.getElementById("new-chat-button").disabled = false;
 
         userInput.focus();
     }

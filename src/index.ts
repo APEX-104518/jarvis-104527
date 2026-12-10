@@ -67,7 +67,7 @@ export default {
 		if (url.pathname === "/api/chat") {
 			// Handle POST requests for chat
 			if (request.method === "POST") {
-				return handleChatRequest(request, env);
+	
 								const password = request.headers.get("x-jarvis-password");
 				if (!env.JARVIS_PASSWORD || password !== env.JARVIS_PASSWORD) {
 					return new Response("Wrong password", { status: 401 });

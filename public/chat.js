@@ -32,7 +32,14 @@ function savePersonalMemories(memories) {
         JSON.stringify(memories)
     );
 }
-
+// Ignore capitals, extra spaces and ending punctuation
+function normalizeFact(text) {
+    return text
+        .toLowerCase()
+        .replace(/\s+/g, " ")
+        .trim()
+        .replace(/[\s.!?]+$/, "");
+}
 // Remember a new fact
 function rememberFact(fact) {
     const memories = loadPersonalMemories();
@@ -265,7 +272,7 @@ async function sendMessage() {
 
             const memories = loadPersonalMemories();
             const updatedMemories = memories.filter(
-                memory => memory.toLowerCase() !== fact.toLowerCase()
+                memory => normalizeFact(memory) !== normalizeFact(fact)
             );
 
             savePersonalMemories(updatedMemories);

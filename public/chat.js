@@ -16,7 +16,7 @@ function getPassword() {
     let password = localStorage.getItem(PASSWORD_KEY);
 
     if (!password) {
-        password = prompt("Enter your JARVIS password, APEX:") || "";
+        password = prompt("Enter your JARVIS password, SIR:") || "";
 
         if (password) {
             localStorage.setItem(PASSWORD_KEY, password);
@@ -68,7 +68,7 @@ function rememberFact(fact) {
 
 const GREETING = {
     role: "assistant",
-    content: "Hello, APEX. JARVIS online. How may I assist you?"
+    content: "Hello, SIR. JARVIS online. How may I assist you?"
 };
 
 let conversations = [];
@@ -280,7 +280,7 @@ async function sendMessage() {
             const fact = rememberMatch[1].trim();
 
             rememberFact(fact);
-            reply = `I'll remember that, APEX: ${fact}`;
+            reply = `I'll remember that, SIR: ${fact}`;
         }
 
         if (forgetMatch) {
@@ -294,8 +294,8 @@ async function sendMessage() {
             savePersonalMemories(updatedMemories);
 
             reply = updatedMemories.length < memories.length
-                ? `I've forgotten that, APEX.`
-                : `I couldn't find that memory, APEX.`;
+                ? `I've forgotten that, SIR.`
+                : `I couldn't find that memory, SIR.`;
         }
 
         chatHistory.push(
@@ -440,8 +440,8 @@ async function sendMessage() {
 
         assistantTextEl.textContent =
             error.message === "WRONG_PASSWORD"
-                ? "That password was not accepted, APEX. Send your message again and I will ask for it once more."
-                : "Sorry, APEX. I encountered an error processing your request.";
+                ? "That password was not accepted, SIR. Send your message again and I will ask for it once more."
+                : "Sorry, SIR. I encountered an error processing your request.";
 
     } finally {
         typingIndicator.classList.remove("visible");
@@ -639,7 +639,7 @@ function setupVoiceInput() {
             voiceStatus.textContent =
                 "Microphone blocked. Click the lock icon in the address bar and allow the microphone.";
         } else if (event.error === "no-speech") {
-            voiceStatus.textContent = "I did not hear anything, APEX.";
+            voiceStatus.textContent = "I did not hear anything, SIR.";
         } else if (event.error !== "aborted") {
             voiceStatus.textContent = "Voice error: " + event.error;
         }

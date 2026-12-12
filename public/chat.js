@@ -9,6 +9,22 @@ const userInput = document.getElementById("user-input");
 const sendButton = document.getElementById("send-button");
 const typingIndicator = document.getElementById("typing-indicator");
 const STORAGE_KEY = "jarvis_memory_v1";
+const PASSWORD_KEY = "jarvis_password_v1";
+
+// Ask for the password once and remember it in this browser
+function getPassword() {
+    let password = localStorage.getItem(PASSWORD_KEY);
+
+    if (!password) {
+        password = prompt("Enter your JARVIS password, APEX:") || "";
+
+        if (password) {
+            localStorage.setItem(PASSWORD_KEY, password);
+        }
+    }
+
+    return password;
+}
 
 // JARVIS Personal Memory
 const PERSONAL_MEMORY_KEY = "jarvis_personal_memory_v1";
@@ -294,12 +310,14 @@ async function sendMessage() {
         userInput.style.height = "auto";
 
         persistConversation();
+        speak(reply);
         return;
     }
 
     isProcessing = true;
     userInput.disabled = true;
     sendButton.disabled = true;
+    micButton.disabled = true;
     document.getElementById("conversation-selector").disabled = true;
     document.getElementById("new-chat-button").disabled = true;
 
@@ -331,13 +349,19 @@ async function sendMessage() {
         const response = await fetch("/api/chat", {
             method: "POST",
             headers: {
-                "Content-Type": "application/json"
+                "Content-Type": "application/json",
+                "x-jarvis-password": getPassword()
             },
             body: JSON.stringify({
                 messages: chatHistory,
                 memories: loadPersonalMemories()
             })
         });
+
+        if (response.status === 401) {
+            localStorage.removeItem(PASSWORD_KEY);
+            throw new Error("WRONG_PASSWORD");
+        }
 
         if (!response.ok || !response.body) {
             throw new Error("Failed to get response");
@@ -408,13 +432,16 @@ async function sendMessage() {
             });
 
             persistConversation();
+            speak(responseText);
         }
 
     } catch (error) {
         console.error("Error:", error);
 
         assistantTextEl.textContent =
-            "Sorry, APEX. I encountered an error processing your request.";
+            error.message === "WRONG_PASSWORD"
+                ? "That password was not accepted, APEX. Send your message again and I will ask for it once more."
+                : "Sorry, APEX. I encountered an error processing your request.";
 
     } finally {
         typingIndicator.classList.remove("visible");
@@ -422,6 +449,7 @@ async function sendMessage() {
         isProcessing = false;
         userInput.disabled = false;
         sendButton.disabled = false;
+        micButton.disabled = !SpeechRecognitionAPI;
         document.getElementById("conversation-selector").disabled = false;
         document.getElementById("new-chat-button").disabled = false;
 
@@ -457,6 +485,170 @@ function consumeSseEvents(buffer) {
         buffer: normalized
     };
 }
+
+// ============================================================
+// VOICE (JARVIS 0.4)
+// ============================================================
+
+const VOICE_LANGUAGE = "en-IN"; // change to "en-US" or "en-GB" if you prefer
+
+const micButton = document.getElementById("mic-button");
+const voiceToggle = document.getElementById("voice-toggle");
+const stopSpeakingButton = document.getElementById("stop-speaking");
+const voiceStatus = document.getElementById("voice-status");
+
+const SpeechRecognitionAPI =
+    window.SpeechRecognition || window.webkitSpeechRecognition;
+
+let recognition = null;
+let isListening = false;
+let heardSpeech = false;
+
+// ---------- Speaking ----------
+
+function cleanForSpeech(text) {
+    return text
+        .replace(/```[\s\S]*?```/g, " (code omitted) ")
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+        .replace(/[*_#`>~|]/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+}
+
+function pickVoice() {
+    const voices = window.speechSynthesis.getVoices();
+    const english = voices.filter(v => v.lang.toLowerCase().startsWith("en"));
+
+    return (
+        english.find(v => /male|daniel|george|david|james/i.test(v.name) && !/female/i.test(v.name)) ||
+        english.find(v => v.lang.toLowerCase() === VOICE_LANGUAGE.toLowerCase()) ||
+        english[0] ||
+        null
+    );
+}
+
+function speak(text) {
+    if (!("speechSynthesis" in window) || !voiceToggle.checked) return;
+
+    window.speechSynthesis.cancel();
+
+    const cleaned = cleanForSpeech(text);
+    if (!cleaned) return;
+
+    // Chrome stops long speech, so we read it sentence by sentence
+    const sentences = cleaned.match(/[^.!?]+[.!?]*/g) || [cleaned];
+    const voice = pickVoice();
+
+    sentences.forEach(sentence => {
+        const utterance = new SpeechSynthesisUtterance(sentence.trim());
+
+        if (voice) utterance.voice = voice;
+        utterance.rate = 1;
+        utterance.pitch = 0.9;
+
+        window.speechSynthesis.speak(utterance);
+    });
+}
+
+function stopSpeaking() {
+    if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+    }
+}
+
+stopSpeakingButton.addEventListener("click", stopSpeaking);
+
+voiceToggle.addEventListener("change", () => {
+    if (!voiceToggle.checked) stopSpeaking();
+});
+
+// ---------- Listening ----------
+
+function setListeningUI(listening) {
+    isListening = listening;
+    micButton.classList.toggle("listening", listening);
+    voiceStatus.textContent = listening ? "Listening..." : "";
+}
+
+function setupVoiceInput() {
+    if (!SpeechRecognitionAPI) {
+        micButton.disabled = true;
+        micButton.title = "Voice input needs Chrome or Edge";
+        voiceStatus.textContent = "Voice input needs Chrome or Edge.";
+        return;
+    }
+
+    recognition = new SpeechRecognitionAPI();
+    recognition.lang = VOICE_LANGUAGE;
+    recognition.interimResults = true;
+    recognition.continuous = false;
+
+    recognition.onstart = () => setListeningUI(true);
+
+    recognition.onresult = event => {
+        let transcript = "";
+
+        for (let i = 0; i < event.results.length; i++) {
+            transcript += event.results[i][0].transcript;
+        }
+
+        userInput.value = transcript;
+        heardSpeech = transcript.trim().length > 0;
+    };
+
+    recognition.onerror = event => {
+        if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+            voiceStatus.textContent =
+                "Microphone blocked. Click the lock icon in the address bar and allow the microphone.";
+        } else if (event.error === "no-speech") {
+            voiceStatus.textContent = "I did not hear anything, APEX.";
+        } else if (event.error !== "aborted") {
+            voiceStatus.textContent = "Voice error: " + event.error;
+        }
+    };
+
+    recognition.onend = () => {
+        const errorShown = voiceStatus.textContent && voiceStatus.textContent !== "Listening...";
+
+        setListeningUI(false);
+
+        if (errorShown) {
+            // keep the error message visible
+            return;
+        }
+
+        if (heardSpeech && userInput.value.trim()) {
+            sendMessage();
+        }
+    };
+}
+
+micButton.addEventListener("click", () => {
+    if (!recognition || isProcessing) return;
+
+    if (isListening) {
+        recognition.stop();
+        return;
+    }
+
+    stopSpeaking(); // so JARVIS does not hear himself
+    heardSpeech = false;
+    voiceStatus.textContent = "";
+    userInput.value = "";
+
+    try {
+        recognition.start();
+    } catch (error) {
+        console.error("Could not start microphone:", error);
+    }
+});
+
+// Voices load a moment after the page opens
+if ("speechSynthesis" in window) {
+    window.speechSynthesis.getVoices();
+}
+
+setupVoiceInput();
 
 // Initialize JARVIS memory
 setupMemoryControls();

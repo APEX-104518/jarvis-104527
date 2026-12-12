@@ -492,10 +492,37 @@ function consumeSseEvents(buffer) {
 
 const VOICE_LANGUAGE = "en-IN"; // change to "en-US" or "en-GB" if you prefer
 
-const micButton = document.getElementById("mic-button");
-const voiceToggle = document.getElementById("voice-toggle");
-const stopSpeakingButton = document.getElementById("stop-speaking");
-const voiceStatus = document.getElementById("voice-status");
+// Build the voice controls here, so no changes to index.html are needed
+const voiceControls = document.createElement("div");
+voiceControls.style.cssText =
+    "display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;font-size:0.9rem;";
+
+const voiceToggle = document.createElement("input");
+voiceToggle.type = "checkbox";
+voiceToggle.checked = true;
+
+const voiceToggleLabel = document.createElement("label");
+voiceToggleLabel.append(voiceToggle, " Spoken replies");
+
+const stopSpeakingButton = document.createElement("button");
+stopSpeakingButton.type = "button";
+stopSpeakingButton.textContent = "Stop speaking";
+stopSpeakingButton.style.cssText =
+    "padding:6px 12px;border:1px solid #e5e7eb;border-radius:4px;background:white;cursor:pointer;";
+
+const voiceStatus = document.createElement("span");
+voiceStatus.style.cssText = "color:#6b7280;font-style:italic;";
+
+voiceControls.append(voiceToggleLabel, stopSpeakingButton, voiceStatus);
+chatMessages.parentElement.before(voiceControls);
+
+const micButton = document.createElement("button");
+micButton.type = "button";
+micButton.textContent = "\u{1F3A4}";
+micButton.title = "Click and speak";
+micButton.style.cssText =
+    "margin-left:0.5rem;padding:0 0.9rem;border:1px solid #e5e7eb;border-radius:4px;background:white;font-size:1.1rem;cursor:pointer;";
+sendButton.before(micButton);
 
 const SpeechRecognitionAPI =
     window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -530,6 +557,15 @@ function pickVoice() {
 function speak(text) {
     if (!("speechSynthesis" in window) || !voiceToggle.checked) return;
 
+    try {
+        speakNow(text);
+    } catch (error) {
+        // A speech problem should never break the chat
+        console.error("Speech error:", error);
+    }
+}
+
+function speakNow(text) {
     window.speechSynthesis.cancel();
 
     const cleaned = cleanForSpeech(text);
@@ -566,13 +602,15 @@ voiceToggle.addEventListener("change", () => {
 
 function setListeningUI(listening) {
     isListening = listening;
-    micButton.classList.toggle("listening", listening);
+    micButton.style.background = listening ? "#ef4444" : "white";
+    micButton.style.color = listening ? "white" : "inherit";
     voiceStatus.textContent = listening ? "Listening..." : "";
 }
 
 function setupVoiceInput() {
     if (!SpeechRecognitionAPI) {
         micButton.disabled = true;
+        micButton.style.opacity = "0.5";
         micButton.title = "Voice input needs Chrome or Edge";
         voiceStatus.textContent = "Voice input needs Chrome or Edge.";
         return;

@@ -567,8 +567,8 @@ function speakNow(text) {
         const utterance = new SpeechSynthesisUtterance(sentence.trim());
 
         if (voice) utterance.voice = voice;
-        utterance.rate = 1;
-        utterance.pitch = 0.9;
+        utterance.rate = 1.2;
+        utterance.pitch = 0.7;
 
         if (index === 0) {
             utterance.onstart = () => {

@@ -1,4 +1,3 @@
-
 /**
  * JARVIS 0.1
  * Persistent Conversation Memory
@@ -16,7 +15,7 @@ function getPassword() {
     let password = localStorage.getItem(PASSWORD_KEY);
 
     if (!password) {
-        password = prompt("Enter your JARVIS password, SIR:") || "";
+        password = prompt("Enter your JARVIS password, sir:") || "";
 
         if (password) {
             localStorage.setItem(PASSWORD_KEY, password);
@@ -68,7 +67,7 @@ function rememberFact(fact) {
 
 const GREETING = {
     role: "assistant",
-    content: "Hello, SIR. JARVIS online. How may I assist you?"
+    content: "Hello, sir. JARVIS online. How may I assist you?"
 };
 
 let conversations = [];
@@ -181,33 +180,16 @@ function persistConversation() {
     updateConversationSelector();
 }
 
-// Conversation selector
+// Conversation selector (the elements live in index.html)
 function setupMemoryControls() {
-    const controls = document.createElement("div");
-
-    controls.style.cssText =
-        "display:flex;gap:10px;margin-bottom:12px;";
-
-    const selector = document.createElement("select");
-    selector.id = "conversation-selector";
-    selector.style.cssText =
-        "flex:1;padding:10px;border:1px solid #ddd;border-radius:5px;";
-
-    const newButton = document.createElement("button");
-    newButton.textContent = "+ New Chat";
-    newButton.id = "new-chat-button";
-    newButton.style.cssText =
-        "padding:10px;border:0;border-radius:5px;cursor:pointer;";
+    const selector = document.getElementById("conversation-selector");
+    const newButton = document.getElementById("new-chat-button");
 
     newButton.addEventListener("click", createNewChat);
 
     selector.addEventListener("change", event => {
         restoreChat(event.target.value);
     });
-
-    controls.append(selector, newButton);
-
-    chatMessages.parentElement.before(controls);
 
     updateConversationSelector();
 }
@@ -280,7 +262,7 @@ async function sendMessage() {
             const fact = rememberMatch[1].trim();
 
             rememberFact(fact);
-            reply = `I'll remember that, SIR: ${fact}`;
+            reply = `I'll remember that, sir: ${fact}`;
         }
 
         if (forgetMatch) {
@@ -294,8 +276,8 @@ async function sendMessage() {
             savePersonalMemories(updatedMemories);
 
             reply = updatedMemories.length < memories.length
-                ? `I've forgotten that, SIR.`
-                : `I couldn't find that memory, SIR.`;
+                ? `I've forgotten that, sir.`
+                : `I couldn't find that memory, sir.`;
         }
 
         chatHistory.push(
@@ -315,6 +297,7 @@ async function sendMessage() {
     }
 
     isProcessing = true;
+    refreshOrb();
     userInput.disabled = true;
     sendButton.disabled = true;
     micButton.disabled = true;
@@ -440,13 +423,14 @@ async function sendMessage() {
 
         assistantTextEl.textContent =
             error.message === "WRONG_PASSWORD"
-                ? "That password was not accepted, SIR. Send your message again and I will ask for it once more."
-                : "Sorry, SIR. I encountered an error processing your request.";
+                ? "That password was not accepted, sir. Send your message again and I will ask for it once more."
+                : "Sorry, sir. I encountered an error processing your request.";
 
     } finally {
         typingIndicator.classList.remove("visible");
 
         isProcessing = false;
+        refreshOrb();
         userInput.disabled = false;
         sendButton.disabled = false;
         micButton.disabled = !SpeechRecognitionAPI;
@@ -492,37 +476,11 @@ function consumeSseEvents(buffer) {
 
 const VOICE_LANGUAGE = "en-IN"; // change to "en-US" or "en-GB" if you prefer
 
-// Build the voice controls here, so no changes to index.html are needed
-const voiceControls = document.createElement("div");
-voiceControls.style.cssText =
-    "display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;font-size:0.9rem;";
-
-const voiceToggle = document.createElement("input");
-voiceToggle.type = "checkbox";
-voiceToggle.checked = true;
-
-const voiceToggleLabel = document.createElement("label");
-voiceToggleLabel.append(voiceToggle, " Spoken replies");
-
-const stopSpeakingButton = document.createElement("button");
-stopSpeakingButton.type = "button";
-stopSpeakingButton.textContent = "Stop speaking";
-stopSpeakingButton.style.cssText =
-    "padding:6px 12px;border:1px solid #e5e7eb;border-radius:4px;background:white;cursor:pointer;";
-
-const voiceStatus = document.createElement("span");
-voiceStatus.style.cssText = "color:#6b7280;font-style:italic;";
-
-voiceControls.append(voiceToggleLabel, stopSpeakingButton, voiceStatus);
-chatMessages.parentElement.before(voiceControls);
-
-const micButton = document.createElement("button");
-micButton.type = "button";
-micButton.textContent = "\u{1F3A4}";
-micButton.title = "Click and speak";
-micButton.style.cssText =
-    "margin-left:0.5rem;padding:0 0.9rem;border:1px solid #e5e7eb;border-radius:4px;background:white;font-size:1.1rem;cursor:pointer;";
-sendButton.before(micButton);
+const micButton = document.getElementById("mic-button");
+const voiceToggle = document.getElementById("voice-toggle");
+const stopSpeakingButton = document.getElementById("stop-speaking");
+const voiceStatus = document.getElementById("voice-status");
+const orbLabel = document.getElementById("orb-label");
 
 const SpeechRecognitionAPI =
     window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -530,6 +488,30 @@ const SpeechRecognitionAPI =
 let recognition = null;
 let isListening = false;
 let heardSpeech = false;
+let isSpeaking = false;
+let speechToken = 0;
+
+// ---------- The orb: idle / listening / thinking / speaking ----------
+
+const ORB_TEXT = {
+    idle: "Standing by",
+    listening: "Listening",
+    thinking: "Thinking",
+    speaking: "Speaking"
+};
+
+function refreshOrb() {
+    const state = isListening
+        ? "listening"
+        : isProcessing
+            ? "thinking"
+            : isSpeaking
+                ? "speaking"
+                : "idle";
+
+    document.body.dataset.state = state;
+    orbLabel.textContent = ORB_TEXT[state];
+}
 
 // ---------- Speaking ----------
 
@@ -569,27 +551,57 @@ function speakNow(text) {
     window.speechSynthesis.cancel();
 
     const cleaned = cleanForSpeech(text);
-    if (!cleaned) return;
+
+    if (!cleaned) {
+        isSpeaking = false;
+        refreshOrb();
+        return;
+    }
 
     // Chrome stops long speech, so we read it sentence by sentence
     const sentences = cleaned.match(/[^.!?]+[.!?]*/g) || [cleaned];
     const voice = pickVoice();
+    const token = ++speechToken;
 
-    sentences.forEach(sentence => {
+    sentences.forEach((sentence, index) => {
         const utterance = new SpeechSynthesisUtterance(sentence.trim());
 
         if (voice) utterance.voice = voice;
         utterance.rate = 1;
         utterance.pitch = 0.9;
 
+        if (index === 0) {
+            utterance.onstart = () => {
+                if (token !== speechToken) return;
+                isSpeaking = true;
+                refreshOrb();
+            };
+        }
+
+        if (index === sentences.length - 1) {
+            const finished = () => {
+                if (token !== speechToken) return;
+                isSpeaking = false;
+                refreshOrb();
+            };
+
+            utterance.onend = finished;
+            utterance.onerror = finished;
+        }
+
         window.speechSynthesis.speak(utterance);
     });
 }
 
 function stopSpeaking() {
+    speechToken++;
+    isSpeaking = false;
+
     if ("speechSynthesis" in window) {
         window.speechSynthesis.cancel();
     }
+
+    refreshOrb();
 }
 
 stopSpeakingButton.addEventListener("click", stopSpeaking);
@@ -602,15 +614,14 @@ voiceToggle.addEventListener("change", () => {
 
 function setListeningUI(listening) {
     isListening = listening;
-    micButton.style.background = listening ? "#ef4444" : "white";
-    micButton.style.color = listening ? "white" : "inherit";
-    voiceStatus.textContent = listening ? "Listening..." : "";
+    micButton.classList.toggle("listening", listening);
+    voiceStatus.textContent = "";
+    refreshOrb();
 }
 
 function setupVoiceInput() {
     if (!SpeechRecognitionAPI) {
         micButton.disabled = true;
-        micButton.style.opacity = "0.5";
         micButton.title = "Voice input needs Chrome or Edge";
         voiceStatus.textContent = "Voice input needs Chrome or Edge.";
         return;
@@ -639,16 +650,17 @@ function setupVoiceInput() {
             voiceStatus.textContent =
                 "Microphone blocked. Click the lock icon in the address bar and allow the microphone.";
         } else if (event.error === "no-speech") {
-            voiceStatus.textContent = "I did not hear anything, SIR.";
+            voiceStatus.textContent = "I did not hear anything, sir.";
         } else if (event.error !== "aborted") {
             voiceStatus.textContent = "Voice error: " + event.error;
         }
     };
 
     recognition.onend = () => {
-        const errorShown = voiceStatus.textContent && voiceStatus.textContent !== "Listening...";
+        const errorShown = voiceStatus.textContent;
 
         setListeningUI(false);
+        voiceStatus.textContent = errorShown;
 
         if (errorShown) {
             // keep the error message visible

@@ -11,7 +11,7 @@ import { Env, ChatMessage } from "./types";
 
 // Model ID for Workers AI model
 // https://developers.cloudflare.com/workers-ai/models/
-const MODEL_ID = "@cf/google/gemma-4-26b-a4b-it";
+const MODEL_ID = "@cf/qwen/qwen3.8-27b";
 
 // Names the PC helper understands (keep in sync with helper.py)
 const SITE_NAMES = [

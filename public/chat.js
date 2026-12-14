@@ -245,6 +245,122 @@ userInput.addEventListener("keydown", function (event) {
 
 sendButton.addEventListener("click", sendMessage);
 
+// ============================================================
+// PC HELPER (JARVIS 0.5) - runs actions on your own computer
+// ============================================================
+
+const HELPER_URL = "http://127.0.0.1:8765";
+const HELPER_TOKEN_KEY = "jarvis_helper_token_v1";
+
+// Must match ACTIONS in helper.py. The helper checks again on its side.
+const ALLOWED_ACTIONS = new Set([
+    "open_calculator", "open_notepad", "open_spotify", "open_claude",
+    "open_site", "open_ms_app", "list_apps",
+    "search_google", "search_youtube", "search_spotify",
+    "search_amazon", "search_github", "play_youtube",
+    "media_play_pause", "media_next", "media_previous",
+    "volume_up", "volume_down", "volume_mute"
+]);
+
+const ACTION_TAG = /\[\[ACTION:\s*(\{[^\]]*?\})\s*\]\]/g;
+
+// Text to show while streaming: hide the ACTION tag, even a half-typed one
+function visibleText(raw) {
+    const cut = raw.indexOf("[[");
+    let text = cut === -1 ? raw : raw.slice(0, cut);
+
+    if (cut === -1 && text.endsWith("[")) text = text.slice(0, -1);
+
+    return text.trim();
+}
+
+// Pull the actions out of the finished reply
+function extractActions(raw) {
+    const actions = [];
+
+    for (const match of raw.matchAll(ACTION_TAG)) {
+        try {
+            const parsed = JSON.parse(match[1]);
+            const name = String(parsed.action || "");
+
+            if (ALLOWED_ACTIONS.has(name) && actions.length < 2) {
+                actions.push({
+                    action: name,
+                    argument: String(parsed.argument || "").slice(0, 300)
+                });
+            }
+        } catch (error) {
+            console.error("Bad action tag ignored:", match[1]);
+        }
+    }
+
+    return actions;
+}
+
+function getHelperToken() {
+    let token = localStorage.getItem(HELPER_TOKEN_KEY);
+
+    if (!token) {
+        token = (prompt(
+            "Paste the token shown in your JARVIS PC Helper window, sir:"
+        ) || "").trim();
+
+        if (token) localStorage.setItem(HELPER_TOKEN_KEY, token);
+    }
+
+    return token;
+}
+
+function addNote(text, isError) {
+    const el = document.createElement("div");
+    el.className = "message action-note" + (isError ? " error" : "");
+    el.textContent = text;
+    chatMessages.appendChild(el);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+async function runPcAction(item) {
+    const token = getHelperToken();
+
+    if (!token) {
+        addNote("No helper token entered, so I could not do that.", true);
+        return;
+    }
+
+    try {
+        const response = await fetch(HELPER_URL + "/action", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-Jarvis-Token": token
+            },
+            body: JSON.stringify(item)
+        });
+
+        if (response.status === 401) {
+            localStorage.removeItem(HELPER_TOKEN_KEY);
+            addNote("The helper did not accept that token. I will ask again next time.", true);
+            return;
+        }
+
+        const result = await response.json();
+        addNote(result.message || "Done.", !result.ok);
+    } catch (error) {
+        console.error("Helper unreachable:", error);
+        addNote(
+            "I could not reach the PC helper. Is helper.py running on your computer, " +
+            "and did you allow this site to connect to it?",
+            true
+        );
+    }
+}
+
+async function runPcActions(actions) {
+    for (const item of actions) {
+        await runPcAction(item);
+    }
+}
+
 // Send message
 async function sendMessage() {
     const message = userInput.value.trim();
@@ -376,7 +492,7 @@ async function sendMessage() {
 
                     if (content) {
                         responseText += content;
-                        assistantTextEl.textContent = responseText;
+                        assistantTextEl.textContent = visibleText(responseText);
 
                         chatMessages.scrollTop =
                             chatMessages.scrollHeight;
@@ -408,14 +524,25 @@ async function sendMessage() {
             processEvents(parsed.events);
         }
 
-        if (responseText.length > 0) {
+        const actions = extractActions(responseText);
+        let replyText = visibleText(responseText);
+
+        if (!replyText && actions.length) replyText = "Very good, sir.";
+
+        assistantTextEl.textContent = replyText;
+
+        if (replyText.length > 0) {
             chatHistory.push({
                 role: "assistant",
-                content: responseText
+                content: replyText
             });
 
             persistConversation();
-            speak(responseText);
+            speak(replyText);
+        }
+
+        if (actions.length) {
+            await runPcActions(actions);
         }
 
     } catch (error) {

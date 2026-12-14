@@ -266,8 +266,13 @@ const ACTION_TAG = /\[\[ACTION:\s*(\{[^\]]*?\})\s*\]\]/g;
 
 // Text to show while streaming: hide the ACTION tag, even a half-typed one
 function visibleText(raw) {
-    const cut = raw.indexOf("[[");
-    let text = cut === -1 ? raw : raw.slice(0, cut);
+    // Hide any "thinking" text some models print before the answer
+    const answer = raw
+        .replace(/<think>[\s\S]*?<\/think>/g, "")
+        .replace(/<think>[\s\S]*$/, "");
+
+    const cut = answer.indexOf("[[");
+    let text = cut === -1 ? answer : answer.slice(0, cut);
 
     if (cut === -1 && text.endsWith("[")) text = text.slice(0, -1);
 
@@ -651,16 +656,45 @@ function cleanForSpeech(text) {
         .trim();
 }
 
-function pickVoice() {
-    const voices = window.speechSynthesis.getVoices();
-    const english = voices.filter(v => v.lang.toLowerCase().startsWith("en"));
+// Voice settings. Change these to taste.
+const PREFERRED_VOICE = "";  // optional: part of a voice name, e.g. "Ryan" or "George"
+const VOICE_RATE = 1.0;      // 1 is normal speed
+const VOICE_PITCH = 0.9;     // 1 is normal; lower sounds deeper (natural voices may ignore it)
 
-    return (
-        english.find(v => /male|daniel|george|david|james/i.test(v.name) && !/female/i.test(v.name)) ||
-        english.find(v => v.lang.toLowerCase() === VOICE_LANGUAGE.toLowerCase()) ||
-        english[0] ||
-        null
-    );
+const FEMALE_VOICE = /female|woman|sonia|libby|maisie|hazel|susan|zira|mia|samantha|karen|moira|fiona|kate|serena/i;
+const MALE_VOICE = /ryan|thomas|george|daniel|arthur|oliver|james|david|mark|guy|eric|christopher|male/i;
+
+// Pick the best British male voice installed. Falls back to any English voice.
+function pickVoice() {
+    const english = window.speechSynthesis
+        .getVoices()
+        .filter(v => v.lang.toLowerCase().startsWith("en"));
+
+    if (PREFERRED_VOICE) {
+        const chosen = english.find(v =>
+            v.name.toLowerCase().includes(PREFERRED_VOICE.toLowerCase())
+        );
+
+        if (chosen) return chosen;
+    }
+
+    function score(voice) {
+        if (FEMALE_VOICE.test(voice.name)) return -100;
+
+        let points = 0;
+
+        if (voice.lang.toLowerCase().replace("_", "-") === "en-gb") points += 10;
+        if (/natural|online/i.test(voice.name)) points += 5;
+        if (MALE_VOICE.test(voice.name)) points += 3;
+
+        return points;
+    }
+
+    const ranked = english
+        .map(voice => ({ voice, points: score(voice) }))
+        .sort((x, y) => y.points - x.points);
+
+    return ranked.length ? ranked[0].voice : null;
 }
 
 function speak(text) {
@@ -694,8 +728,8 @@ function speakNow(text) {
         const utterance = new SpeechSynthesisUtterance(sentence.trim());
 
         if (voice) utterance.voice = voice;
-        utterance.rate = 1.5;
-        utterance.pitch = 0.5;
+        utterance.rate = VOICE_RATE;
+        utterance.pitch = VOICE_PITCH;
 
         if (index === 0) {
             utterance.onstart = () => {

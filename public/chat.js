@@ -154,8 +154,12 @@ function renderChat() {
         ? chatHistory
         : [GREETING];
 
-    messages.forEach(message => {
-        addMessageToChat(message.role, message.content);
+    messages.forEach((message, index) => {
+        addMessageToChat(
+            message.role,
+            message.content,
+            chatHistory.length ? index : null
+        );
     });
 }
 
@@ -186,6 +190,8 @@ function setupMemoryControls() {
     const newButton = document.getElementById("new-chat-button");
 
     newButton.addEventListener("click", createNewChat);
+    document.getElementById("clear-chat-button").addEventListener("click", clearChat);
+    document.getElementById("delete-chat-button").addEventListener("click", deleteChat);
 
     selector.addEventListener("change", event => {
         restoreChat(event.target.value);
@@ -216,7 +222,7 @@ function updateConversationSelector() {
 }
 
 // Add message to interface
-function addMessageToChat(role, content) {
+function addMessageToChat(role, content, index = null) {
     const messageEl = document.createElement("div");
     messageEl.className = `message ${role}-message`;
 
@@ -226,7 +232,78 @@ function addMessageToChat(role, content) {
     messageEl.appendChild(paragraph);
     chatMessages.appendChild(messageEl);
 
+    if (typeof index === "number") attachDeleteButton(messageEl, index);
+
     chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+// Small x on a message that deletes it from the chat and from saved history
+function attachDeleteButton(messageEl, index) {
+    const button = document.createElement("button");
+
+    button.type = "button";
+    button.className = "msg-delete";
+    button.textContent = "\u00d7";
+    button.title = "Delete this message";
+    button.setAttribute("aria-label", "Delete this message");
+
+    button.addEventListener("click", () => deleteMessage(messageEl));
+
+    messageEl.appendChild(button);
+}
+
+// Delete one message (position is read from the screen, so it stays correct)
+function deleteMessage(messageEl) {
+    if (isProcessing) return;
+
+    const tagged = Array.from(
+        chatMessages.querySelectorAll(".message:has(.msg-delete)")
+    );
+    const index = tagged.indexOf(messageEl);
+
+    if (index < 0 || index >= chatHistory.length) return;
+
+    chatHistory.splice(index, 1);
+    persistConversation();
+    renderChat();
+}
+
+// Remove every message in this conversation, keep the conversation itself
+function clearChat() {
+    if (isProcessing || !chatHistory.length) return;
+
+    if (!confirm("Clear all messages in this chat, sir?")) return;
+
+    chatHistory = [];
+
+    const conversation = getActiveChat();
+
+    if (conversation) conversation.title = "New Conversation";
+
+    persistConversation();
+    renderChat();
+}
+
+// Delete the whole conversation from the history list
+function deleteChat() {
+    if (isProcessing) return;
+
+    const conversation = getActiveChat();
+
+    if (!conversation) return;
+
+    if (!confirm(`Delete the chat "${conversation.title}", sir? This cannot be undone.`)) return;
+
+    conversations = conversations.filter(c => c.id !== conversation.id);
+
+    if (conversations.length === 0) {
+        createNewChat();
+        return;
+    }
+
+    const next = [...conversations].sort((a, b) => b.updatedAt - a.updatedAt)[0];
+
+    restoreChat(next.id);
 }
 
 // Input resizing
@@ -406,8 +483,8 @@ async function sendMessage() {
             { role: "assistant", content: reply }
         );
 
-        addMessageToChat("user", message);
-        addMessageToChat("assistant", reply);
+        addMessageToChat("user", message, chatHistory.length - 2);
+        addMessageToChat("assistant", reply, chatHistory.length - 1);
 
         userInput.value = "";
         userInput.style.height = "auto";
@@ -424,13 +501,15 @@ async function sendMessage() {
     micButton.disabled = true;
     document.getElementById("conversation-selector").disabled = true;
     document.getElementById("new-chat-button").disabled = true;
+    document.getElementById("clear-chat-button").disabled = true;
+    document.getElementById("delete-chat-button").disabled = true;
 
     chatHistory.push({
         role: "user",
         content: message
     });
 
-    addMessageToChat("user", message);
+    addMessageToChat("user", message, chatHistory.length - 1);
 
     userInput.value = "";
     userInput.style.height = "auto";
@@ -542,6 +621,8 @@ async function sendMessage() {
                 content: replyText
             });
 
+            attachDeleteButton(assistantMessageEl, chatHistory.length - 1);
+
             persistConversation();
             speak(replyText);
         }
@@ -568,6 +649,8 @@ async function sendMessage() {
         micButton.disabled = !SpeechRecognitionAPI;
         document.getElementById("conversation-selector").disabled = false;
         document.getElementById("new-chat-button").disabled = false;
+        document.getElementById("clear-chat-button").disabled = false;
+        document.getElementById("delete-chat-button").disabled = false;
 
         userInput.focus();
     }

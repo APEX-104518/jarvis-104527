@@ -19,7 +19,10 @@ button,select,textarea{font:inherit;color:inherit}
 .log{grid-area:log;min-height:0;display:flex;flex-direction:column;border:1px solid var(--cyan);border-radius:16px;padding:18px 16px;gap:14px}
 h1{font-size:1.5rem;letter-spacing:.3em;color:var(--cyan)}
 .chat-messages{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:16px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
-.message{line-height:1.6;max-width:94%;flex:none}
+.message{position:relative;line-height:1.6;max-width:94%;flex:none}
+.message:has(.msg-delete){padding-right:32px}
+.msg-delete{position:absolute;top:0;right:0;width:26px;height:26px;background:none;border:0;border-radius:50%;color:var(--muted);font-size:1.1rem;cursor:pointer}
+.msg-delete:hover{color:var(--danger)}
 .message p{white-space:pre-wrap;overflow-wrap:anywhere}
 .assistant-message{align-self:flex-start;padding-left:12px;border-left:2px solid var(--cyan)}
 .user-message{align-self:flex-end;padding:8px 14px;border:1px solid var(--line);border-radius:14px 14px 4px 14px}
@@ -27,8 +30,8 @@ h1{font-size:1.5rem;letter-spacing:.3em;color:var(--cyan)}
 .action-note.error{color:var(--danger)}
 .typing-indicator{display:none;font-size:.9rem;color:var(--muted)}
 .typing-indicator.visible{display:block}
-.toolbar{grid-area:top;justify-self:start;width:min(100%,520px);display:flex;gap:8px;padding:8px;border:1px solid var(--cyan);border-radius:16px}
-#conversation-selector{flex:1;min-width:0;padding:8px 10px;background:#000;border:1px solid var(--line);border-radius:10px}
+.toolbar{grid-area:top;justify-self:start;width:min(100%,640px);display:flex;flex-wrap:wrap;gap:8px;padding:8px;border:1px solid var(--cyan);border-radius:16px}
+#conversation-selector{flex:1 1 180px;min-width:0;padding:8px 10px;background:#000;border:1px solid var(--line);border-radius:10px}
 .ghost-button{min-height:38px;padding:6px 14px;background:#000;border:1px solid var(--line);border-radius:10px;cursor:pointer;white-space:nowrap}
 .ghost-button:hover:not(:disabled){border-color:var(--cyan)}
 .ghost-button:disabled,#conversation-selector:disabled{opacity:.45;cursor:not-allowed}
@@ -89,6 +92,8 @@ body[data-state="listening"] .core{animation-duration:1.2s}
 <header class="toolbar">
   <select id="conversation-selector" aria-label="Conversation"></select>
   <button id="new-chat-button" class="ghost-button" type="button">New chat</button>
+  <button id="clear-chat-button" class="ghost-button" type="button">Clear</button>
+  <button id="delete-chat-button" class="ghost-button" type="button">Delete</button>
 </header>
 
 <div class="stage">

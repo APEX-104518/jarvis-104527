@@ -172,7 +172,7 @@ ${memories.map((memory) => `- ${memory}`).join("\n")}
                 role: "system",
                 content: SYSTEM_PROMPT + memoryContext,
             },
-            ...messages.filter(
+            ...messages.slice(-20).filter(
                 (msg) =>
                     msg &&
                     (msg.role === "user" || msg.role === "assistant") &&
@@ -183,8 +183,10 @@ ${memories.map((memory) => `- ${memory}`).join("\n")}
 		const inputs = {
 			messages: messagesForModel,
 			max_tokens: 1024,
+			// The default is "xhigh", which thinks for a long time before answering
+			reasoning_effort: "low" as const,
 			stream: true,
-		} satisfies AiTextGenerationInput & { stream: true };
+		} satisfies AiTextGenerationInput & { stream: true; reasoning_effort: "low" };
 
 		const stream = await env.AI.run<typeof MODEL_ID>(MODEL_ID, inputs, {
 			// Uncomment to use AI Gateway

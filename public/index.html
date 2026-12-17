@@ -1,179 +1,130 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#000000">
 <title>JARVIS</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#000;color:#fff;font-family:Inter,sans-serif}
-.app{min-height:100vh;padding:24px;display:flex;flex-wrap:wrap;gap:24px}
-.box{border:1px solid #22d3ee;border-radius:16px}
-#replies{flex:1 1 280px;padding:24px;max-height:calc(100vh - 48px);overflow-y:auto}
-h1{margin:0 0 16px;font:700 24px 'Space Grotesk',sans-serif;letter-spacing:6px;color:#22d3ee}
-.msg{margin-bottom:16px;line-height:1.6;font-size:15px;overflow-wrap:anywhere;white-space:pre-wrap}
-.msg b{display:block;font-size:12px;font-weight:500;color:#22d3ee}
-.msg.you b{color:#a5b4b8}
-main{flex:3 1 560px;min-width:0;display:flex;flex-direction:column;gap:24px}
-nav{align-self:flex-start;max-width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 16px}
-nav span{font-size:13px;color:#22d3ee}
-button{font:500 13px Inter,sans-serif;cursor:pointer;min-height:44px;border-radius:24px;border:1px solid #155e6b;background:#000;color:#fff;padding:0 16px}
-button.on{background:#22d3ee;color:#000}
-button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
-.stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;min-height:440px}
-#sir{padding:12px 32px;border:1px solid #22d3ee;border-radius:32px;font:700 28px 'Space Grotesk',sans-serif;text-align:center}
-#sir.pop{animation:pop .5s ease-out}
-#status{font:500 14px 'Space Grotesk',sans-serif;letter-spacing:4px;color:#22d3ee}
-svg.orb{max-width:100%}
-svg g{transform-origin:160px 160px}
+:root{--cyan:#22d3ee;--line:#155e6b;--muted:#8aa9b3;--danger:#ff6b5e}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#000;color:#fff;font-family:"Exo 2","Segoe UI",system-ui,sans-serif}
+button,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.app{height:100vh;height:100dvh;padding:20px;gap:20px;display:grid;
+  grid-template-columns:minmax(280px,1fr) minmax(0,2.4fr);
+  grid-template-rows:auto minmax(0,1fr) auto;
+  grid-template-areas:"log top" "log stage" "log bar"}
+.log{grid-area:log;min-height:0;display:flex;flex-direction:column;border:1px solid var(--cyan);border-radius:16px;padding:18px 16px;gap:14px}
+h1{font-size:1.5rem;letter-spacing:.3em;color:var(--cyan)}
+.chat-messages{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:16px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.message{line-height:1.6;max-width:94%;flex:none}
+.message p{white-space:pre-wrap;overflow-wrap:anywhere}
+.assistant-message{align-self:flex-start;padding-left:12px;border-left:2px solid var(--cyan)}
+.user-message{align-self:flex-end;padding:8px 14px;border:1px solid var(--line);border-radius:14px 14px 4px 14px}
+.action-note{align-self:flex-start;margin-left:14px;font-size:.8rem;color:var(--muted)}
+.action-note.error{color:var(--danger)}
+.typing-indicator{display:none;font-size:.9rem;color:var(--muted)}
+.typing-indicator.visible{display:block}
+.toolbar{grid-area:top;justify-self:start;width:min(100%,520px);display:flex;gap:8px;padding:8px;border:1px solid var(--cyan);border-radius:16px}
+#conversation-selector{flex:1;min-width:0;padding:8px 10px;background:#000;border:1px solid var(--line);border-radius:10px}
+.ghost-button{min-height:38px;padding:6px 14px;background:#000;border:1px solid var(--line);border-radius:10px;cursor:pointer;white-space:nowrap}
+.ghost-button:hover:not(:disabled){border-color:var(--cyan)}
+.ghost-button:disabled,#conversation-selector:disabled{opacity:.45;cursor:not-allowed}
+.stage{grid-area:stage;min-height:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+.sir{min-height:56px;text-align:center;font-size:1.6rem;font-weight:700}
+.sir span{display:none;padding:8px 28px;border:1px solid var(--cyan);border-radius:32px;animation:pop .5s ease-out}
+body[data-state="idle"] .sir .idle,body[data-state="listening"] .sir .listening,
+body[data-state="thinking"] .sir .thinking,body[data-state="speaking"] .sir .speaking{display:inline-block}
+.orb{width:min(360px,80vw,42vh);aspect-ratio:1;flex:none;overflow:visible}
+.orb g{transform-origin:160px 160px}
 .core{animation:breathe 4s ease-in-out infinite}
 .a{animation:spin 24s linear infinite}.b{animation:spin 36s linear infinite reverse}
 .c{animation:spin 48s linear infinite reverse}.d{animation:spin 18s linear infinite}.e{animation:spin 12s linear infinite reverse}
-.thinking .core{animation:pulse .8s ease-in-out infinite}
-.thinking .a{animation-duration:1.6s}.thinking .b{animation-duration:2.4s}.thinking .c{animation-duration:3.2s}
-.thinking .d{animation-duration:1.2s}.thinking .e{animation-duration:.9s}
-.speaking .core{animation:pulse .45s ease-in-out infinite}
-form{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 24px;border-radius:40px}
-input{flex:1;min-width:0;height:48px;background:transparent;border:0;color:#fff;font:400 16px Inter,sans-serif}
-#send{background:#22d3ee;color:#000;border:0;font:700 15px 'Space Grotesk',sans-serif;height:48px}
+body[data-state="thinking"] .core{animation:pulse .8s ease-in-out infinite}
+body[data-state="thinking"] .a{animation-duration:1.6s}
+body[data-state="thinking"] .b{animation-duration:2.4s}
+body[data-state="thinking"] .c{animation-duration:3.2s}
+body[data-state="thinking"] .d{animation-duration:1.2s}
+body[data-state="thinking"] .e{animation-duration:.9s}
+body[data-state="speaking"] .core{animation:pulse .45s ease-in-out infinite}
+body[data-state="listening"] .core{animation-duration:1.2s}
+#orb-label{color:var(--cyan);letter-spacing:.3em;text-transform:uppercase;font-size:.85rem}
+.composer{grid-area:bar;display:flex;flex-direction:column;gap:8px}
+.voice-row{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 14px;font-size:.88rem;color:var(--muted)}
+.voice-row label{display:inline-flex;align-items:center;gap:7px;cursor:pointer}
+.voice-row input{accent-color:var(--cyan);width:16px;height:16px}
+#voice-status{color:var(--danger)}
+.input-row{display:flex;align-items:flex-end;gap:8px;padding:8px 8px 8px 20px;border:1px solid var(--cyan);border-radius:32px}
+#user-input{flex:1;min-width:0;min-height:44px;max-height:120px;padding:11px 0;background:transparent;border:0;resize:none;line-height:1.4}
+#user-input:focus-visible{outline:none}
+#mic-button,#send-button{height:44px;flex:none;cursor:pointer;border-radius:22px}
+#mic-button{width:44px;display:grid;place-items:center;background:#000;border:1px solid var(--cyan);color:var(--cyan)}
+#mic-button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+#mic-button.listening{background:var(--cyan);color:#000}
+#send-button{padding:0 22px;background:var(--cyan);border:0;color:#000;font-weight:700}
+#mic-button:disabled,#send-button:disabled{opacity:.4;cursor:not-allowed}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes breathe{50%{transform:scale(1.05)}}
 @keyframes pulse{0%,100%{transform:scale(.9)}50%{transform:scale(1.1)}}
 @keyframes pop{0%{opacity:0;transform:translateY(16px) scale(.8)}70%{transform:translateY(-4px) scale(1.04)}}
+@media (max-width:760px){
+  .app{padding:10px;gap:10px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"top" "stage" "log" "bar"}
+  .orb{width:min(150px,22vh)}
+  .sir{font-size:1.1rem;min-height:40px}
+  h1,#orb-label{display:none}
+}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
-<body>
+<body data-state="idle">
 <div class="app">
-<section id="replies" class="box" aria-label="Replies" aria-live="polite"><h1>JARVIS</h1><div id="log"></div></section>
-<main>
-<nav id="history" class="box" aria-label="Chat history"><span>History</span></nav>
-<div class="stage" id="stage">
-<div id="sir" aria-live="polite">Sir, at your service.</div>
-<svg class="orb" width="320" height="320" viewBox="0 0 320 320" role="img" aria-label="JARVIS orb">
-<defs><radialGradient id="glow"><stop offset="0%" stop-color="#fff"/><stop offset="35%" stop-color="#22d3ee"/><stop offset="100%" stop-color="#22d3ee" stop-opacity="0"/></radialGradient></defs>
-<g class="a"><circle cx="160" cy="160" r="150" fill="none" stroke="#22d3ee" stroke-width="2" stroke-dasharray="180 60 40 60"/></g>
-<g class="b"><circle cx="160" cy="160" r="126" fill="none" stroke="#fff" stroke-opacity=".5" stroke-dasharray="4 10"/></g>
-<g class="c"><circle cx="160" cy="160" r="158" fill="none" stroke="#22d3ee" stroke-opacity=".6" stroke-width="2" stroke-dasharray="2 8"/></g>
-<g class="d"><circle cx="160" cy="160" r="138" fill="none" stroke="#22d3ee" stroke-opacity=".7" stroke-width="5" stroke-dasharray="90 70 20 70"/></g>
-<g class="e"><circle cx="160" cy="160" r="113" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="120 40 10 40"/></g>
-<g class="core"><circle cx="160" cy="160" r="104" fill="url(#glow)"/></g>
-</svg>
-<div id="status">READY</div>
+<section class="log" aria-label="Conversation">
+  <h1>JARVIS</h1>
+  <main id="chat-messages" class="chat-messages"></main>
+  <div class="typing-indicator" id="typing-indicator">Thinking…</div>
+</section>
+
+<header class="toolbar">
+  <select id="conversation-selector" aria-label="Conversation"></select>
+  <button id="new-chat-button" class="ghost-button" type="button">New chat</button>
+</header>
+
+<div class="stage">
+  <div class="sir" aria-live="polite">
+    <span class="idle">Sir, at your service.</span>
+    <span class="listening">I'm listening, sir…</span>
+    <span class="thinking">One moment, sir…</span>
+    <span class="speaking">Here you are, sir.</span>
+  </div>
+  <svg class="orb" viewBox="0 0 320 320" aria-hidden="true">
+    <defs><radialGradient id="glow"><stop offset="0%" stop-color="#fff"/><stop offset="35%" stop-color="#22d3ee"/><stop offset="100%" stop-color="#22d3ee" stop-opacity="0"/></radialGradient></defs>
+    <g class="a"><circle cx="160" cy="160" r="150" fill="none" stroke="#22d3ee" stroke-width="2" stroke-dasharray="180 60 40 60"/></g>
+    <g class="b"><circle cx="160" cy="160" r="126" fill="none" stroke="#fff" stroke-opacity=".5" stroke-dasharray="4 10"/></g>
+    <g class="c"><circle cx="160" cy="160" r="158" fill="none" stroke="#22d3ee" stroke-opacity=".6" stroke-width="2" stroke-dasharray="2 8"/></g>
+    <g class="d"><circle cx="160" cy="160" r="138" fill="none" stroke="#22d3ee" stroke-opacity=".7" stroke-width="5" stroke-dasharray="90 70 20 70"/></g>
+    <g class="e"><circle cx="160" cy="160" r="113" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="120 40 10 40"/></g>
+    <g class="core"><circle cx="160" cy="160" r="104" fill="url(#glow)"/></g>
+  </svg>
+  <p id="orb-label">Standing by</p>
 </div>
-<form id="form" class="box">
-<input id="cmd" aria-label="Command" placeholder="Type a command…" autocomplete="off">
-<button type="button" id="mic">Mic</button>
-<button type="submit" id="send">Send</button>
-</form>
-</main>
+
+<footer class="composer">
+  <div class="voice-row">
+    <label><input type="checkbox" id="voice-toggle" checked> Spoken replies</label>
+    <button id="stop-speaking" class="ghost-button" type="button">Stop speaking</button>
+    <span id="voice-status" role="status"></span>
+  </div>
+  <div class="input-row">
+    <textarea id="user-input" placeholder="Message JARVIS" rows="1" autofocus></textarea>
+    <button id="mic-button" type="button" title="Click and speak" aria-label="Speak to JARVIS">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>
+    </button>
+    <button id="send-button" type="button">Send</button>
+  </div>
+</footer>
 </div>
-<script>
-// ===== CONNECT YOUR BRAIN HERE =====
-// Replace the body with your existing Worker call and PC helper actions.
-// It receives the command text and must return the reply text.
-async function askBrain(text) {
-  await new Promise(r => setTimeout(r, 1500));
-  return "Demo reply. Your brain is not connected yet.";
-}
-// ===================================
-
-const $ = id => document.getElementById(id);
-const STATES = {
-  ready: ["Sir, at your service.", "READY"],
-  listening: ["I'm listening, sir…", "LISTENING"],
-  thinking: ["One moment, sir…", "THINKING"],
-  speaking: ["Here you are, sir.", "SPEAKING"]
-};
-let state = "ready";
-function setState(next) {
-  state = next;
-  $("sir").textContent = STATES[next][0];
-  $("status").textContent = STATES[next][1];
-  $("stage").className = "stage " + next;
-  $("mic").classList.toggle("on", next === "listening");
-  $("sir").classList.remove("pop"); void $("sir").offsetWidth; $("sir").classList.add("pop");
-}
-
-// Chat history lives in this browser only
-let chats = [[]], current = 0;
-try {
-  const saved = JSON.parse(localStorage.getItem("jarvis-chats"));
-  if (Array.isArray(saved) && saved.length) { chats = saved; current = chats.length - 1; }
-} catch (e) {}
-const save = () => { try { localStorage.setItem("jarvis-chats", JSON.stringify(chats)); } catch (e) {} };
-
-function render() {
-  $("log").replaceChildren(...chats[current].map(([who, text]) => {
-    const div = document.createElement("div");
-    div.className = "msg" + (who === "You" ? " you" : "");
-    const name = document.createElement("b");
-    name.textContent = who;
-    div.append(name, text);
-    return div;
-  }));
-  $("replies").scrollTop = $("replies").scrollHeight;
-  const nav = $("history");
-  nav.querySelectorAll("button").forEach(b => b.remove());
-  chats.forEach((chat, i) => {
-    const b = document.createElement("button");
-    b.textContent = chat.length ? chat[0][1].slice(0, 18) : "New chat";
-    b.className = i === current ? "on" : "";
-    b.onclick = () => { current = i; render(); };
-    nav.append(b);
-  });
-  const plus = document.createElement("button");
-  plus.textContent = "+";
-  plus.setAttribute("aria-label", "New chat");
-  plus.onclick = () => {
-    if (chats[chats.length - 1].length) chats.push([]);
-    chats = chats.slice(-5); current = chats.length - 1; save(); render();
-  };
-  nav.append(plus);
-}
-
-function speak(text) {
-  setState("speaking");
-  const done = () => { if (state === "speaking") setState("ready"); };
-  if (!window.speechSynthesis) return setTimeout(done, 3000);
-  speechSynthesis.cancel();
-  const voice = new SpeechSynthesisUtterance(text);
-  voice.onend = voice.onerror = done;
-  speechSynthesis.speak(voice);
-}
-
-async function send(text) {
-  text = text.trim();
-  if (!text || state === "thinking") return;
-  if (window.speechSynthesis) speechSynthesis.cancel();
-  const chat = chats[current];
-  chat.push(["You", text]); $("cmd").value = ""; render(); setState("thinking");
-  let reply, ok = true;
-  try { reply = await askBrain(text); }
-  catch (e) { ok = false; reply = "Sorry sir, I couldn't reach the brain. " + e.message; }
-  chat.push(["JARVIS", reply]); save(); render();
-  ok ? speak(reply) : setState("ready");
-}
-
-$("form").onsubmit = e => { e.preventDefault(); send($("cmd").value); };
-
-const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-let rec = null;
-$("mic").onclick = () => {
-  if (rec) return rec.stop();
-  if (state === "thinking") return;
-  if (!Recognition) return alert("Voice input isn't supported in this browser. Try Chrome or Edge.");
-  if (window.speechSynthesis) speechSynthesis.cancel();
-  rec = new Recognition();
-  rec.lang = "en-IN";
-  rec.onresult = e => send(e.results[0][0].transcript);
-  rec.onend = () => { rec = null; if (state === "listening") setState("ready"); };
-  setState("listening");
-  rec.start();
-};
-
-render();
-</script>
+<script src="chat.js"></script>
 </body>
 </html>

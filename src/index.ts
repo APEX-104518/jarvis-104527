@@ -184,7 +184,7 @@ ${memories.map((memory) => `- ${memory}`).join("\n")}
 			messages: messagesForModel,
 			max_tokens: 1024,
 			stream: true,
-		} satisfies AiTextGenerationInput & { stream: true };
+		} satisfies AiTextGenerationInput & { stream: true; reasoning_effort: "low" };
 
 		const stream = await env.AI.run<typeof MODEL_ID>(MODEL_ID, inputs, {
 			// Uncomment to use AI Gateway

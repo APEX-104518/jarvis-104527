@@ -332,7 +332,7 @@ const HELPER_TOKEN_KEY = "jarvis_helper_token_v1";
 // Must match ACTIONS in helper.py. The helper checks again on its side.
 const ALLOWED_ACTIONS = new Set([
     "open_calculator", "open_notepad", "open_spotify", "open_claude",
-    "open_site", "open_ms_app", "open_app", "list_apps",
+    "open_site", "open_ms_app", "open_app", "type_text", "press_key", "list_apps",
     "search_google", "search_youtube", "search_spotify",
     "search_amazon", "search_github", "play_youtube",
     "media_play_pause", "media_next", "media_previous",
@@ -368,7 +368,7 @@ function extractActions(raw) {
             if (ALLOWED_ACTIONS.has(name) && actions.length < 2) {
                 actions.push({
                     action: name,
-                    argument: String(parsed.argument || "").slice(0, 300)
+                    argument: String(parsed.argument || "").slice(0, 1000)
                 });
             }
         } catch (error) {

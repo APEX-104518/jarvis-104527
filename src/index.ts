@@ -72,6 +72,7 @@ ACTIONS:
 - open_calculator, open_notepad, open_spotify, open_claude: no argument.
 - open_site: argument is one of: ${SITE_NAMES.join(", ")}.
 - open_ms_app: argument is one of: ${MS_APP_NAMES.join(", ")}.
+- open_app: opens any other installed Windows app (Chrome, Discord, Steam, VS Code, WhatsApp...); argument is the app's name as the sir says it. Use it for any app not covered above. Never use open_site for an app.
 - search_google, search_youtube, search_spotify, search_amazon, search_github: argument is the search words.
 - play_youtube: starts the first matching video on YouTube; argument is what to play. Use this for "play <song or video>" unless the sir says Spotify.
 - If the sir wants something played on Spotify, use search_spotify (it can only search, not auto-play) and say so.
@@ -79,6 +80,10 @@ ACTIONS:
 - list_apps: no argument; lists what can be opened.
 
 EXAMPLES:
+Sir: open discord
+JARVIS: Opening Discord, sir.
+[[ACTION: {"action":"open_app","argument":"discord"}]]
+
 Sir: open excel
 JARVIS: Opening Excel, sir.
 [[ACTION: {"action":"open_ms_app","argument":"excel"}]]
@@ -172,7 +177,7 @@ ${memories.map((memory) => `- ${memory}`).join("\n")}
                 role: "system",
                 content: SYSTEM_PROMPT + memoryContext,
             },
-            ...messages.filter(
+            ...messages.slice(-20).filter(
                 (msg) =>
                     msg &&
                     (msg.role === "user" || msg.role === "assistant") &&
@@ -183,6 +188,8 @@ ${memories.map((memory) => `- ${memory}`).join("\n")}
 		const inputs = {
 			messages: messagesForModel,
 			max_tokens: 1024,
+			// The default is "xhigh", which thinks for a long time before answering
+			reasoning_effort: "low" as const,
 			stream: true,
 		} satisfies AiTextGenerationInput & { stream: true; reasoning_effort: "low" };
 

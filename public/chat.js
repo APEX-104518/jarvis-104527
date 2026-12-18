@@ -332,7 +332,7 @@ const HELPER_TOKEN_KEY = "jarvis_helper_token_v1";
 // Must match ACTIONS in helper.py. The helper checks again on its side.
 const ALLOWED_ACTIONS = new Set([
     "open_calculator", "open_notepad", "open_spotify", "open_claude",
-    "open_site", "open_ms_app", "list_apps",
+    "open_site", "open_ms_app", "open_app", "list_apps",
     "search_google", "search_youtube", "search_spotify",
     "search_amazon", "search_github", "play_youtube",
     "media_play_pause", "media_next", "media_previous",

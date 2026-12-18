@@ -368,7 +368,7 @@ function extractActions(raw) {
             if (ALLOWED_ACTIONS.has(name) && actions.length < 2) {
                 actions.push({
                     action: name,
-                    argument: String(parsed.argument || "").slice(0, 1000)
+                    argument: String(parsed.argument || "").slice(0, 3000)
                 });
             }
         } catch (error) {
@@ -615,6 +615,11 @@ async function sendMessage() {
 
         assistantTextEl.textContent = replyText;
 
+        // "@reply" means: type exactly what is shown in the chat
+        const typesReply = actions.some(
+            a => a.action === "type_text" && a.argument.trim() === "@reply"
+        );
+
         if (replyText.length > 0) {
             chatHistory.push({
                 role: "assistant",
@@ -624,7 +629,13 @@ async function sendMessage() {
             attachDeleteButton(assistantMessageEl, chatHistory.length - 1);
 
             persistConversation();
-            speak(replyText);
+            speak(typesReply ? "Typing that now, sir." : replyText);
+        }
+
+        for (const item of actions) {
+            if (item.action === "type_text" && item.argument.trim() === "@reply") {
+                item.argument = replyText;
+            }
         }
 
         if (actions.length) {

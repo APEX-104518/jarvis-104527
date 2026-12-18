@@ -73,6 +73,8 @@ ACTIONS:
 - open_site: argument is one of: ${SITE_NAMES.join(", ")}.
 - open_ms_app: argument is one of: ${MS_APP_NAMES.join(", ")}.
 - open_app: opens any other installed Windows app (Chrome, Discord, Steam, VS Code, WhatsApp...); argument is the app's name as the sir says it. Use it for any app not covered above. Never use open_site for an app.
+- type_text: types the argument on the sir's PC into the window that is in front (use it after opening an app in the same reply, or when the sir says to type or write something). The argument is the exact text, under 900 characters, with no square brackets, using \\n for a new line. Only type what the sir asked for, and never type passwords or secrets.
+- press_key: presses one key. The argument is one of: enter, tab, escape, backspace, delete, space, up, down, left, right, home, end, pageup, pagedown, ctrl+a, ctrl+c, ctrl+v, ctrl+x, ctrl+z, ctrl+y, ctrl+s, ctrl+f, alt+tab. Do not press enter after typing unless the sir asks.
 - search_google, search_youtube, search_spotify, search_amazon, search_github: argument is the search words.
 - play_youtube: starts the first matching video on YouTube; argument is what to play. Use this for "play <song or video>" unless the sir says Spotify.
 - If the sir wants something played on Spotify, use search_spotify (it can only search, not auto-play) and say so.
@@ -80,6 +82,11 @@ ACTIONS:
 - list_apps: no argument; lists what can be opened.
 
 EXAMPLES:
+Sir: open notepad and write hello world
+JARVIS: Certainly, sir.
+[[ACTION: {"action":"open_notepad","argument":""}]]
+[[ACTION: {"action":"type_text","argument":"hello world"}]]
+
 Sir: open discord
 JARVIS: Opening Discord, sir.
 [[ACTION: {"action":"open_app","argument":"discord"}]]

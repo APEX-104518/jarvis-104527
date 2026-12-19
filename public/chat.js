@@ -333,6 +333,7 @@ const HELPER_TOKEN_KEY = "jarvis_helper_token_v1";
 const ALLOWED_ACTIONS = new Set([
     "open_calculator", "open_notepad", "open_spotify", "open_claude",
     "open_site", "open_ms_app", "open_app", "type_text", "press_key", "list_apps",
+    "set_timer", "cancel_timer",
     "search_google", "search_youtube", "search_spotify",
     "search_amazon", "search_github", "play_youtube",
     "media_play_pause", "media_next", "media_previous",
@@ -402,6 +403,9 @@ function addNote(text, isError) {
 }
 
 async function runPcAction(item) {
+    // Timers run inside this page, not on the PC helper
+    if (typeof window.jarvisClientAction === "function" && window.jarvisClientAction(item)) return;
+
     const token = getHelperToken();
 
     if (!token) {

@@ -10,7 +10,7 @@
 :root{--cyan:#22d3ee;--line:#155e6b;--muted:#8aa9b3;--danger:#ff6b5e}
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:#000;color:#fff;font-family:"Exo 2","Segoe UI",system-ui,sans-serif}
-button,select,textarea{font:inherit;color:inherit}
+button,select,textarea,input{font:inherit;color:inherit}
 :focus-visible{outline:2px solid #fff;outline-offset:2px}
 .app{height:100vh;height:100dvh;padding:20px;gap:20px;display:grid;
   grid-template-columns:minmax(280px,1fr) minmax(0,2.4fr);
@@ -35,7 +35,7 @@ h1{font-size:1.5rem;letter-spacing:.3em;color:var(--cyan)}
 .ghost-button{min-height:38px;padding:6px 14px;background:#000;border:1px solid var(--line);border-radius:10px;cursor:pointer;white-space:nowrap}
 .ghost-button:hover:not(:disabled){border-color:var(--cyan)}
 .ghost-button:disabled,#conversation-selector:disabled{opacity:.45;cursor:not-allowed}
-.stage{grid-area:stage;min-height:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+.stage{position:relative;grid-area:stage;min-height:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
 .sir{min-height:56px;text-align:center;font-size:1.6rem;font-weight:700}
 .sir span{display:none;padding:8px 28px;border:1px solid var(--cyan);border-radius:32px;animation:pop .5s ease-out}
 body[data-state="idle"] .sir .idle,body[data-state="listening"] .sir .listening,
@@ -53,6 +53,32 @@ body[data-state="thinking"] .d{animation-duration:1.2s}
 body[data-state="thinking"] .e{animation-duration:.9s}
 body[data-state="speaking"] .core{animation:pulse .45s ease-in-out infinite}
 body[data-state="listening"] .core{animation-duration:1.2s}
+.timers{position:absolute;top:0;right:0;z-index:2;width:230px;max-height:100%;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:12px;background:#000;border:1px solid var(--line);border-radius:16px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.timers h2{font-size:.78rem;font-weight:600;letter-spacing:.25em;text-transform:uppercase;color:var(--cyan)}
+.timer-presets{display:flex;flex-wrap:wrap;gap:6px}
+.timer-presets button,.timer-form button,.timer .acts button{min-height:34px;padding:0 11px;background:#000;border:1px solid var(--line);border-radius:17px;cursor:pointer;font-size:.8rem}
+.timer-presets button:hover,.timer .acts button:hover{border-color:var(--cyan)}
+.timer-form{display:flex;flex-wrap:wrap;gap:6px}
+.timer-form input{min-width:0;padding:6px 9px;background:#000;border:1px solid var(--line);border-radius:10px;font-size:.85rem}
+#timer-minutes{width:60px}
+#timer-label{flex:1 1 90px}
+.timer-form button{background:var(--cyan);border:0;color:#000;font-weight:700}
+.timer-list{list-style:none;display:flex;flex-direction:column;gap:8px}
+.timers-empty{font-size:.8rem;color:var(--muted)}
+.timer{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:12px}
+.timer.done{border-color:var(--cyan);animation:flash 1s ease-in-out infinite}
+.timer svg{width:56px;height:56px;transform:rotate(-90deg)}
+.timer .track{stroke:#0b2e35}
+.timer .bar{stroke:var(--cyan);stroke-linecap:round;transition:stroke-dashoffset .3s linear}
+.timer .time{font-size:1.1rem;font-weight:600;font-variant-numeric:tabular-nums}
+.timer .name{font-size:.78rem;color:var(--muted);overflow-wrap:anywhere}
+.timer .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.timer .acts button{min-height:30px;padding:0 9px;font-size:.72rem}
+.timers-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.timers-close{display:none;min-height:32px;padding:0 12px;background:#000;border:1px solid var(--line);border-radius:16px;cursor:pointer;font-size:.8rem}
+.timers-toggle{display:none}
+@keyframes flash{50%{box-shadow:0 0 16px var(--cyan)}}
+@media (max-width:1100px){.timers-toggle,.timers-close{display:inline-block}.timers{display:none;position:fixed;top:84px;right:12px;z-index:20;width:min(300px,calc(100vw - 24px));max-height:calc(100dvh - 170px)}.timers.open{display:flex}}
 #orb-label{color:var(--cyan);letter-spacing:.3em;text-transform:uppercase;font-size:.85rem}
 .composer{grid-area:bar;display:flex;flex-direction:column;gap:8px}
 .voice-row{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 14px;font-size:.88rem;color:var(--muted)}
@@ -94,9 +120,25 @@ body[data-state="listening"] .core{animation-duration:1.2s}
   <button id="new-chat-button" class="ghost-button" type="button">New chat</button>
   <button id="clear-chat-button" class="ghost-button" type="button">Clear</button>
   <button id="delete-chat-button" class="ghost-button" type="button">Delete</button>
+  <button id="timers-button" class="ghost-button timers-toggle" type="button" aria-expanded="false" aria-controls="timers">Timers <span id="timers-count"></span></button>
 </header>
 
 <div class="stage">
+  <aside id="timers" class="timers" aria-label="Timers">
+    <div class="timers-head"><h2>Timers</h2><button type="button" id="timers-close" class="timers-close">Close</button></div>
+    <div class="timer-presets" role="group" aria-label="Quick timers">
+      <button type="button" data-min="1">1 min</button>
+      <button type="button" data-min="5">5 min</button>
+      <button type="button" data-min="10">10 min</button>
+      <button type="button" data-min="25">25 min</button>
+    </div>
+    <form id="timer-form" class="timer-form">
+      <input id="timer-minutes" type="number" min="0.1" max="1440" step="any" inputmode="decimal" placeholder="min" aria-label="Minutes">
+      <input id="timer-label" type="text" maxlength="60" placeholder="Label (optional)" aria-label="Label">
+      <button type="submit">Start</button>
+    </form>
+    <ol id="timer-list" class="timer-list"></ol>
+  </aside>
   <div class="sir" aria-live="polite">
     <span class="idle">Sir, at your service.</span>
     <span class="listening">I'm listening, sir…</span>
@@ -133,5 +175,6 @@ body[data-state="listening"] .core{animation-duration:1.2s}
 </div>
 <script src="chat.js"></script>
 <script src="wake.js"></script>
+<script src="timers.js"></script>
 </body>
 </html>
